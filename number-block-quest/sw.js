@@ -1,7 +1,7 @@
 // BeyondClass offline helper: keeps this game on the device so it plays without internet.
 const PREFIX = "bcq-nbq-";
-const CACHE = PREFIX + "v2";
-const ASSETS = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
+const CACHE = PREFIX + "v3";
+const ASSETS = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "audio.js"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
