@@ -711,7 +711,7 @@ function praise(it,clean){if(clean){S.streak++;S.best=Math.max(S.best,S.streak)}
  fb("ok",clean?"Correct!":"You got it!",esc(it.why||""));document.querySelectorAll(".choices .tile,.keypad .btn").forEach(b=>b.disabled=true);
  clip(praiseKey());moveOn(it.why?2400:1500)}
 function moveOn(ms){const r=S.run,i=r.i;busy=true;setTimeout(()=>{busy=false;if(S.run!==r||r.i!==i){if(UI.screen==="play")render();return}if(UI.screen==="play")next()},ms)}
-function next(){const r=S.run;if(!r)return;if(r.i<r.items.length-1){r.i++;save();UI.speak=true;render();window.scrollTo(0,0);return}finishRun()}
+function next(){const r=S.run;if(!r)return;const c=cur();if(c&&c.type!=="lesson"&&c.type!=="bossintro"&&!c.res)return;if(r.i<r.items.length-1){r.i++;save();UI.speak=true;render();window.scrollTo(0,0);return}finishRun()}
 function scoreOf(run){const q=run.items.filter(x=>x.type==="q");const ind=q.filter(x=>x.res==="indep").length,help=q.filter(x=>x.res==="helped").length;const pts=ind+help*.5;const n=q.length;const stars=pts>=n-1?3:pts>=n*.6?2:1;return{n,ind,help,wrong:q.filter(x=>x.res==="wrong").length,stars}}
 function finishRun(){const r=S.run;const sc=scoreOf(r);const st=nst(r.node);const rec={t:Date.now(),score:sc,items:r.items.filter(x=>x.type!=="lesson"&&x.type!=="bossintro").map(x=>({type:x.type,q:x.q,big:x.big,res:x.res,tries:x.tries,hint:!!x.hint_on,given:x.given}))};
  st.last=rec;if(!st.best||sc.stars>st.best.score.stars||(sc.stars===st.best.score.stars&&sc.ind>st.best.score.ind))st.best=rec;st.stars=Math.max(st.stars,sc.stars);const first=!st.done;st.done=true;
