@@ -1,9 +1,9 @@
 // BeyondClass offline helper: keeps this game on the device so it plays without internet.
 const PREFIX = "bcq-nbq-";
-const CACHE = PREFIX + "v3";
+const CACHE = PREFIX + "v5";
 const ASSETS = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "audio.js"];
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(
@@ -17,7 +17,7 @@ self.addEventListener("fetch", e => {
   const isPage = req.mode === "navigate";
   e.respondWith(caches.open(CACHE).then(async cache => {
     const cached = (await cache.match(req, { ignoreSearch: true })) || (isPage ? await cache.match("index.html") : undefined);
-    const fresh = fetch(req).then(res => {
+    const fresh = fetch(req, { cache: "no-cache" }).then(res => {
       if (res && res.ok) { cache.put(isPage ? "index.html" : req, res.clone()); if (isPage) cache.put("./", res.clone()); }
       return res;
     }).catch(() => undefined);
