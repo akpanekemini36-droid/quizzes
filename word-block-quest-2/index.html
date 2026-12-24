@@ -170,6 +170,7 @@ input.txt:focus{border-color:var(--blue);background:#fff}
 .tile:nth-child(4n+1){background:#9fd3ff}.tile:nth-child(4n+2){background:#9ee8b0}.tile:nth-child(4n+3){background:#ffb8d2}
 .tile:active{transform:translateY(5px);box-shadow:inset 0 -6px 0 rgba(0,0,0,.14),0 0 0 2.5px var(--ink),0 0 0 var(--ink)}
 .tile.used{visibility:hidden}.tile.gone{display:none}
+.slot.blkslot{min-width:72px}
 .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;border-top:2px solid var(--soft);padding-top:16px}
 .controls .left{display:flex;gap:8px;flex-wrap:wrap}
 .controls .btn.primary{min-width:170px}
@@ -881,7 +882,7 @@ function teachDone(){S.cur.phase="q";S.cur.qi=0;save();render()}
 function curItem(){const A=curA();return A.items[S.cur.qi]}
 function prepItem(A,it){if(it.lazy)lazyPick(A,it);try{preloadWord(W(it.w))}catch(e){}if(!it.tiles){const w=W(it.w);const t=tierOf(S.rating);if(it.type==="guided"){let dec=(w.x||ISL[w.isl].decoys).filter(d=>!w.ch.includes(d));dec=shuffle(dec).slice(0,t===2?3:2);let tiles;do{tiles=shuffle(w.ch.concat(dec))}while(tiles.slice(0,w.ch.length).join("")===w.w&&w.ch.length>1);it.tiles=tiles}else{const letters=w.w.toLowerCase().split("");const isl=ISL[w.isl];const pool=((isl?isl.decoys.join(""):"")+"aeiouaeioustrnlbdm").replace(/[^a-z]/g,"").split("");const nd=it.type==="place"?3:[2,3,5][t];const dec=[];for(let i=0;i<nd;i++)dec.push(pick(pool));let tiles;let k=0;do{tiles=shuffle(letters.concat(dec));k++}while(tiles.slice(0,letters.length).join("")===letters.join("")&&k<20);it.tiles=tiles}save()}}
 function isGuided(it){return it.type==="guided"}
-function isFull(it){const w=W(it.w);return isGuided(it)?bufStr().length>=w.w.length:S.cur.buf.length>=w.w.length}
+function isFull(it){const w=W(it.w);return isGuided(it)?S.cur.buf.length>=w.ch.length:S.cur.buf.length>=w.w.length}
 function slotCount(it){const w=W(it.w);return isGuided(it)?w.ch.length:w.w.length}
 function bufStr(){return S.cur.buf.map(b=>b.c).join("")}
 function rQuestion(A){const c=S.cur;if(c.qi>=A.items.length){completeAttempt();return rPlay()}const it=A.items[c.qi];prepItem(A,it);const w=W(it.w);const assess=A.mode==="assessment"&&A.kind!=="practice";
@@ -897,7 +898,7 @@ function rQuestion(A){const c=S.cur;if(c.qi>=A.items.length){completeAttempt();r
  <div id="fb" aria-live="polite"></div><div id="peek"></div></div>`}
 postRender.play=()=>{const A=curA();if(!A)return;const c=S.cur;if(c.phase==='teach'&&!c.spokeTeach){c.spokeTeach=1;save();readRule(A.node)}if(c.phase!=='q'&&c.phase!=='fb'&&c.phase!=='teach')stopVoice();if(c.phase==="q"||c.phase==="fb"){if(c.qi>=A.items.length)return;drawBoard();drawCtrls();drawFb();kbAttach();if(c.phase==="q"&&!c.spoke){c.spoke=1;save();const w=W(curItem().w);if(!ttsOK&&!hasClip(wKey(w)))setTimeout(()=>peek(true),300);else sayFull(w)}const it=curItem();if(c.phase==="q"){if(isGuided(it))coach("guided","build","Each block is <b>one sound</b>. Tap the blocks in order to build the word.");else coach("spell","kb","Tap the letter tiles <b>or type</b> on your keyboard. Some tiles are extras you won't need!")}}}
 function drawBoard(){const it=curItem(),w=W(it.w),c=S.cur;const n=slotCount(it);let slots="";const groups=[];if(!isGuided(it)&&c.hint>=1){let gi=0;w.ch.forEach(ch=>{for(let k=0;k<ch.length;k++)groups.push(gi%2);gi++})}
- if(isGuided(it)){let used=0;c.buf.forEach((b,i)=>{const fixed=i<c.fixed?" fixed":"";let inner="";for(const ch of String(b.c)){inner+=`<div class="slot filled${fixed}">${esc(ch)}</div>`;used++}slots+=`<div class="blk g${i%2}" onclick="BQ.slotTap(${i})">${inner}</div>`});for(let k=used;k<w.w.length;k++)slots+=`<div class="slot"></div>`}
+ if(isGuided(it)){let used=0;c.buf.forEach((b,i)=>{const fixed=i<c.fixed?" fixed":"";let inner="";for(const ch of String(b.c)){inner+=`<div class="slot filled${fixed}">${esc(ch)}</div>`;used++}slots+=`<div class="blk g${i%2}" onclick="BQ.slotTap(${i})">${inner}</div>`});for(let k=c.buf.length;k<w.ch.length;k++)slots+=`<div class="slot blkslot"></div>`}
  else for(let i=0;i<n;i++){const b=c.buf[i];const g=groups.length?" g"+groups[i]:"";const fixed=i<c.fixed?" fixed":"";slots+=`<div class="slot${b?" filled":""}${b?"":g}${fixed}" onclick="BQ.slotTap(${i})">${b?esc(b.c):""}</div>`}
  const usedT=new Set(c.buf.map(b=>b.t).filter(t=>t>=0));const gone=new Set(c.gone||[]);
  let tiles=c.phase==="fb"?"":it.tiles.map((t,i)=>`<button class="tile ${usedT.has(i)?"used":""} ${gone.has(i)?"gone":""}" onclick="BQ.tileTap(${i})" aria-label="${esc(t)}">${esc(t)}</button>`).join("");
@@ -929,7 +930,7 @@ function applyHint(level){const c=S.cur,it=curItem(),w=W(it.w);
   setFb(fbBox("hint","hint","Hint 2: extra tiles gone",`I took away the tiles you don't need and put the first ${isGuided(it)?"block":"letter"} in for you.${w.m?" Memory trick: "+esc(w.m):""}`))}
  if(level===3){peek(false);setFb(fbBox("hint","hint","Hint 3: look, say, cover, write","Look carefully while the word shows, then spell it from memory."))}
  drawBoard();drawCtrls()}
-function check(){const A=curA(),c=S.cur,it=curItem(),w=W(it.w);if(c.phase!=="q")return;const ans=bufStr();if(ans.length<w.w.length&&!isGuided(it)){toast("Fill all the boxes first","info");return}if(isGuided(it)&&ans.length<w.w.length){toast("Fill all the boxes first","info");return}
+function check(){const A=curA(),c=S.cur,it=curItem(),w=W(it.w);if(c.phase!=="q")return;const ans=bufStr();if(ans.length<w.w.length&&!isGuided(it)){toast("Fill all the boxes first","info");return}if(isGuided(it)&&c.buf.length<w.ch.length){toast("Fill all the boxes first","info");return}
  const ok=ans.toLowerCase()===w.w.toLowerCase();const assess=A.mode==="assessment"&&A.kind!=="practice";
  if(A.kind==="placement"||assess){it.a1=ans;it.res=ok?(it.hint?"helped":"indep"):"wrong";it.pts=ok?1:0;if(assess&&A.kind!=="placement"){adjustRating(it,ok)}sfxTap();toast(A.kind==="placement"?"Got it! Next word…":"Answer saved","check",900);advance();return}
  if(c.tries===0){it.a1=ans;if(ok){resolve(true,it.hint?"helped":"indep");return}if(S.settings.retries){c.tries=1;const h=S.settings.hints&&c.hint<3;sadPopup("Not quite. You can try again!");setTimeout(()=>{if(S.cur&&S.cur.phase==="q")sayWord(w)},1100);const att=diffHTML(ans,w.w,true);c.buf=c.buf.slice(0,c.fixed);if(h){c.hint++;it.hint=Math.max(it.hint||0,c.hint);applyHint(c.hint)}const prev=S.cur.fbHtml||"";setFb(fbBox("no","undo","So close! Have another go.",`You wrote: <span class="diff">${att}</span><br><span class="micro">Green letters are in the right place.</span>`)+(h?prev:""));save();drawBoard();drawCtrls();return}resolve(false);return}
