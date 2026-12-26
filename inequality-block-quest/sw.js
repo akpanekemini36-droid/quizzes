@@ -1,6 +1,6 @@
 // BeyondClass offline helper: keeps this game on the device so it plays without internet.
 const PREFIX = "bcq-inequality-block-quest-";
-const CACHE = PREFIX + "v4";
+const CACHE = PREFIX + "v5";
 const ASSETS = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: "no-cache" })))).then(() => self.skipWaiting()));
